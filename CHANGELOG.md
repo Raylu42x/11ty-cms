@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Upgrade `simple-git` 3 → 4 to fix critical argument-injection advisories in
+  `simple-git` / `@simple-git/argv-parser`. v4 no longer exports a callable
+  default, so `server/git.js` now imports `{ simpleGit }`.
+- `npm audit fix` for `proxy-addr` (critical), `body-parser`, `brace-expansion`, `sharp`.
+
 ### Added
 
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`

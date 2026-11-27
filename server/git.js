@@ -1,4 +1,4 @@
-const simpleGit = require('simple-git');
+const { simpleGit } = require('simple-git');
 const fs = require('fs');
 const { repoPath } = require('./sites');
 
