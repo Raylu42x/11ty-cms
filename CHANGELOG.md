@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgrade `simple-git` 3 → 4 to fix critical argument-injection advisories in
   `simple-git` / `@simple-git/argv-parser`. v4 no longer exports a callable
   default, so `server/git.js` now imports `{ simpleGit }`.
+- `GITHUB_TOKEN` is now sent as a per-command HTTP auth header instead of being
+  embedded in the remote URL, so it is no longer saved in plain text in each site
+  clone's `.git/config`. Existing clones are cleaned on their next save.
 - `npm audit fix` for `proxy-addr` (critical), `body-parser`, `brace-expansion`, `sharp`.
 
 ### Added

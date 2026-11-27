@@ -2,29 +2,36 @@ const { simpleGit } = require('simple-git');
 const fs = require('fs');
 const { repoPath } = require('./sites');
 
-function getGit(siteId) {
-  const dir = repoPath(siteId);
+// GITHUB_TOKEN is sent as a per-command HTTP header (git -c ...), so it is
+// never written into a clone's .git/config or shown in remote URLs. Older
+// versions put it in the remote URL; commitAndPush resets that URL below.
+function authConfig() {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) return [];
+  const basic = Buffer.from(`x-access-token:${token}`).toString('base64');
+  return [`http.https://github.com/.extraheader=AUTHORIZATION: basic ${basic}`];
+}
+
+function gitIn(dir) {
   return simpleGit(dir, {
     config: [
       `user.name=${process.env.GIT_USER_NAME || '11ty CMS'}`,
       `user.email=${process.env.GIT_USER_EMAIL || 'cms@localhost'}`,
+      ...authConfig(),
     ],
   });
 }
 
-function buildRemoteUrl(repoUrl) {
-  const token = process.env.GITHUB_TOKEN;
-  if (!token) return repoUrl;
-  return repoUrl.replace('https://', `https://x-access-token:${token}@`);
+function getGit(siteId) {
+  return gitIn(repoPath(siteId));
 }
 
 async function cloneOrPull(site) {
   const dir = repoPath(site.id);
-  const remoteUrl = buildRemoteUrl(site.repo);
 
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
-    await simpleGit().clone(remoteUrl, dir, ['--branch', site.branch || 'main']);
+    await gitIn(undefined).clone(site.repo, dir, ['--branch', site.branch || 'main']);
     return { action: 'cloned' };
   }
 
@@ -50,8 +57,8 @@ async function getStatus(siteId) {
 async function commitAndPush(siteId, branch, message) {
   const git = getGit(siteId);
   const site = require('./sites').getSite(siteId);
-  const remoteUrl = buildRemoteUrl(site.repo);
-  await git.remote(['set-url', 'origin', remoteUrl]);
+  // Plain URL: also scrubs a token left in .git/config by older versions.
+  await git.remote(['set-url', 'origin', site.repo]);
   await git.add('.');
   await git.commit(message || `cms: update content ${new Date().toISOString()}`);
   // Pull remote changes (rebase) before pushing to avoid rejection
